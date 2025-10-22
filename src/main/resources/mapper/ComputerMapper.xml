@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.netbar.mapper.ComputerMapper">
+    
+    <resultMap id="BaseResultMap" type="com.example.netbar.entity.Computer">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="zone_id" property="zoneId"/>
+        <result column="configuration" property="configuration"/>
+        <result column="price_per_hour" property="pricePerHour"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+    
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT * FROM computer
+    </select>
+    
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT * FROM computer WHERE id = #{id}
+    </select>
+    
+    <select id="findAvailable" resultMap="BaseResultMap" parameterType="map">
+        SELECT c.* FROM computer c
+        WHERE c.status = 1
+        <if test="zoneId != null">
+            AND c.zone_id = #{zoneId}
+        </if>
+        <if test="startTime != null and endTime != null">
+            AND c.id NOT IN (
+                SELECT r.computer_id FROM reservation r
+                WHERE r.status = 1
+                AND (
+                    (r.start_time &lt;= #{endTime} AND r.end_time &gt;= #{startTime})
+                )
+            )
+        </if>
+    </select>
+    
+    <select id="findByZoneId" resultMap="BaseResultMap">
+        SELECT * FROM computer WHERE zone_id = #{zoneId} AND status = 1
+    </select>
+    
+    <insert id="insert" parameterType="com.example.netbar.entity.Computer">
+        INSERT INTO computer (name, zone_id, configuration, price_per_hour, status, create_time, update_time)
+        VALUES (#{name}, #{zoneId}, #{configuration}, #{pricePerHour}, #{status}, NOW(), NOW())
+    </insert>
+    
+    <update id="update" parameterType="com.example.netbar.entity.Computer">
+        UPDATE computer
+        SET
+            name = #{name},
+            zone_id = #{zoneId},
+            configuration = #{configuration},
+            price_per_hour = #{pricePerHour},
+            status = #{status},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+    
+    <update id="updateStatus">
+        UPDATE computer
+        SET
+            status = #{status},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+    
+</mapper>
